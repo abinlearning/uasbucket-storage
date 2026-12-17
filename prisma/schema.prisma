@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Bucket {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  createdAt   DateTime     @default(now())
+  folders     Folder[]
+  files       StoredFile[]
+}
+
+model Folder {
+  id        String       @id @default(cuid())
+  name      String
+  bucketId  String
+  parentId  String?
+  createdAt DateTime     @default(now())
+
+  bucket   Bucket       @relation(fields: [bucketId], references: [id], onDelete: Cascade)
+  parent   Folder?      @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Folder[]     @relation("FolderHierarchy")
+  files    StoredFile[]
+
+  @@index([bucketId, parentId])
+}
+
+model StoredFile {
+  id          String   @id @default(cuid())
+  name        String
+  extension   String
+  mimeType    String
+  sizeBytes   Int
+  bucketId    String
+  folderId    String?
+  storageType String   @default("db") // "vercel-blob" | "db"
+  blobUrl     String?
+  content     Bytes?
+  createdAt   DateTime @default(now())
+
+  bucket Bucket  @relation(fields: [bucketId], references: [id], onDelete: Cascade)
+  folder Folder? @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  @@index([bucketId, folderId])
+  @@index([name])
+}
