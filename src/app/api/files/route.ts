@@ -90,7 +90,7 @@ export async function POST(req: Request) {
           folderId,
           storageType: stored.storageType,
           blobUrl: stored.blobUrl,
-          content: stored.content,
+          content: stored.content ? new Uint8Array(stored.content) : null,
         },
         select: {
           id: true,
